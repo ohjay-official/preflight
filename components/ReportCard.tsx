@@ -1,7 +1,7 @@
 import { zeroAddress } from "viem";
 import { CopyJsonLink } from "@/components/CopyJsonLink";
 import { StatusDot } from "@/components/StatusDot";
-import { shortList } from "@/lib/format";
+import { displayAmount, readableUtc, shortList } from "@/lib/format";
 import type {
   AttributionCheck,
   Check,
@@ -19,7 +19,7 @@ export function ReportCard({ report, jsonUrl }: { report: Report; jsonUrl: strin
       <p className="kicker">Report for</p>
       <p className="mono">{report.address}</p>
       <p className="muted">
-        Celo mainnet, chain {report.chainId}. Read at {report.generatedAt}.
+        Celo mainnet, chain {report.chainId}. Read at <time dateTime={report.generatedAt}>{readableUtc(report.generatedAt)}</time>.
       </p>
       <div className={`verdict verdict-${verdictTone(report.verdict)}`}>
         <h2>{report.verdict}</h2>
@@ -108,7 +108,7 @@ function PaymentsBody({ check }: { check: PaymentsCheck }) {
         <ul className="stack">
           {check.assets.map((asset) => (
             <li key={asset.asset}>
-              {asset.asset}: {asset.amount} across {asset.paymentCount} payment
+              {asset.asset}: {displayAmount(asset.amount)} across {asset.paymentCount} payment
               {asset.paymentCount === 1 ? "" : "s"}
             </li>
           ))}

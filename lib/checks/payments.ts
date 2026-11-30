@@ -1,7 +1,7 @@
 import type { Address, Hex } from "viem";
 import type { AccountActivity, NormalizedTokenTransfer, NormalizedTx } from "@/lib/activity/types";
 import { PAYMENT_WINDOW_DAYS, windowStart } from "@/lib/config";
-import { formatAmount, sameAddress } from "@/lib/format";
+import { formatAmount, plainReadError, sameAddress } from "@/lib/format";
 import type { FundingLink, PaymentAsset, PaymentsCheck } from "@/lib/types";
 
 const NO_LINK = "No funding link found.";
@@ -79,13 +79,13 @@ export function interpretPayments(input: {
     );
   }
   if (!nativeRead) {
-    parts.push(`Native transfers could not be read. ${input.activity.nativeError ?? ""}`.trim());
+    parts.push(`Native transfers could not be read. ${plainReadError(input.activity.nativeError)}`.trim());
   }
   if (!tokenRead) {
-    parts.push(`ERC-20 transfers could not be read. ${input.activity.tokenError ?? ""}`.trim());
+    parts.push(`ERC-20 transfers could not be read. ${plainReadError(input.activity.tokenError)}`.trim());
   }
   if (!input.activity.internalRead) {
-    parts.push(`Internal CELO transfers could not be read. ${input.activity.internalError ?? ""}`.trim());
+    parts.push(`Internal CELO transfers could not be read. ${plainReadError(input.activity.internalError)}`.trim());
   }
   if (input.activity.truncated || input.ownerHistoryIncomplete) {
     parts.push("History is capped or an owner history read failed, so earlier transfers in the window may be missing.");
