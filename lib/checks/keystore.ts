@@ -3,13 +3,14 @@ import { expiryLabel } from "@/lib/format";
 import type { KeyReport, KeystoreCheck, StatusWord } from "@/lib/types";
 
 const NOTE =
-  "getKeys returns active key ids. The verified contract drops a revoked key from that list, and it does not let the root key or the last live key be revoked. An empty list means no key was registered. Expiry 0 means no expiry. This report does not show spending caps. Metadata is raw bytes from getMetadata.";
+  "getKeys returns active key ids. The verified contract drops a revoked key from that list, so revoked keys are added from the contract's KeyRevoked events. The root key cannot be revoked. If every agent key is revoked or expired, the agent is stopped even though the root key stays live. Expiry 0 means no expiry. This report does not show spending caps. Metadata is raw bytes from getMetadata.";
 
 export function interpretKeystore(input: {
   keys: KeyOnChain[];
   truncated: boolean;
   nowUnix: number;
   readFailed: boolean;
+  revokedRead?: boolean;
 }): KeystoreCheck {
   if (input.readFailed) {
     return {
@@ -23,12 +24,16 @@ export function interpretKeystore(input: {
   }
 
   const keys = input.keys.map((key) => toReport(key, input.nowUnix));
-  const status = overallStatus(keys.map((key) => key.status));
+  const status = overallStatus(keys);
   const live = keys.filter((key) => key.status === "Live").length;
   const expired = keys.filter((key) => key.status === "Expired").length;
   const revoked = keys.filter((key) => key.status === "Revoked").length;
   const roots = keys.filter((key) => key.role === "Root key" && key.status === "Live").length;
-  const cap = input.truncated ? " The key list was capped." : "";
+  const cap =
+    (input.truncated ? " The key list was capped." : "") +
+    (input.revokedRead === false ? " Revoked keys could not be listed, so a revoked agent key may be missing here." : "");
+  const agentKeys = keys.filter((key) => key.role === "Agent key");
+  const agentStopped = agentKeys.length > 0 && !agentKeys.some((key) => key.status === "Live");
 
   let summary: string;
   if (status === "Not found") {
@@ -37,6 +42,8 @@ export function interpretKeystore(input: {
   } else if (status === "Live") {
     const resting = expired + revoked > 0 ? ` ${expired} expired and ${revoked} revoked are also listed.` : "";
     summary = `${live} live key${live === 1 ? "" : "s"}${roots > 0 ? ", including a live root key" : ""}.${resting} A non-root key can be revoked while a root key remains. The root key itself cannot be revoked on this contract.${cap}`;
+  } else if (agentStopped && roots > 0) {
+    summary = `The agent is stopped. Every agent key is ${status === "Expired" ? "expired or revoked" : "revoked"} (${revoked} revoked, ${expired} expired). Only the owner's root key is live.${cap}`;
   } else if (status === "Expired") {
     summary = `No live key. ${expired} expired, ${revoked} revoked.${cap}`;
   } else {
@@ -72,7 +79,11 @@ export function keyStatus(key: Pick<KeyOnChain, "valid" | "expiry">, nowUnix: nu
   return "Revoked";
 }
 
-function overallStatus(statuses: StatusWord[]): StatusWord {
+function overallStatus(keys: KeyReport[]): StatusWord {
+  // Had agent keys and none is live: the agent is stopped, even with a live root key.
+  const agent = keys.filter((key) => key.role === "Agent key").map((key) => key.status);
+  if (agent.length > 0 && !agent.includes("Live")) return agent.includes("Revoked") ? "Revoked" : "Expired";
+  const statuses = keys.map((key) => key.status);
   if (statuses.length === 0) return "Not found";
   if (statuses.includes("Live")) return "Live";
   if (statuses.includes("Expired")) return "Expired";

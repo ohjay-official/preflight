@@ -135,6 +135,7 @@ async function loadReportUncached(
     truncated: keysResult.status === "fulfilled" ? keysResult.value.truncated : false,
     nowUnix,
     readFailed: keysResult.status === "rejected",
+    revokedRead: keysResult.status === "fulfilled" ? keysResult.value.revokedRead : undefined,
   });
 
   const selfActivity = activityResult.status === "fulfilled" ? activityResult.value : null;
