@@ -44,6 +44,8 @@ export type IdentityCheck = {
   summary: string;
   balance: string | null;
   records: IdentityRecord[];
+  /** Set when the address holds contract code (not an EIP-7702 delegation). */
+  addressKind?: "Contract";
 };
 
 export type KeystoreCheck = {

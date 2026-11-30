@@ -7,9 +7,16 @@ export type VerdictInput = {
   distinctPayers: number;
   fundingLinkFound: boolean;
   historyComplete: boolean;
+  addressIsContract?: boolean;
 };
 
 export function decideVerdict(input: VerdictInput): { verdict: Verdict; reason: string } {
+  if (input.addressIsContract && input.identityStatus !== "Live") {
+    return {
+      verdict: "Don't pay",
+      reason: "This address is a smart contract, not an agent wallet, and no ERC-8004 identity was found for it.",
+    };
+  }
   if (input.identityStatus === "Unread") {
     return {
       verdict: "Don't pay",

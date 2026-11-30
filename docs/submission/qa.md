@@ -13,7 +13,7 @@ Times are page load to network idle, so they include a cold mainnet check where 
 | phone | `/report/0x4d9E...B1c0` (owns identity 10154) | 200 / 200 | 3086 / 1073 | no | 0 | 0 | 0 | 0 |
 | phone | `/report/0xbfFc...FA7F` (agent wallet of identity 166) | 200 / 200 | 977 / 2463 | no | 0 | 0 | 0 | 0 |
 | phone | `/report/0xa8dc...Ff7D` (Altana wallet) | 200 / 200 | 2731 / 2747 | no | 0 | 0 | 0 | 0 |
-| phone | `/report/notanaddress` | 200 / 200 | 988 / 1025 | no | 0 | 0 | 0 | 0 |
+| phone | `/report/notanaddress` | 200 / 404 (PR #11) | 988 / 1025 | no | 0 | 0 | 0 | 0 |
 | phone | `/report/0x0000...0000` (zero address) | 200 / 200 | 11465 / 1019 | no | 0 | 0 | 0 | 0 |
 | phone | `/report/0x8004...a432` (a contract: the identity registry) | 200 / 200 | 6856 / 6831 | no | 0 | 0 | 0 | 0 |
 | phone | `/report/0x1111...1111` (EOA, no history) | 200 / 200 | 2786 / 2606 | no | 0 | 0 | 0 | 0 |
@@ -23,7 +23,7 @@ Times are page load to network idle, so they include a cold mainnet check where 
 | desktop | `/report/0x4d9E...B1c0` | 200 / 200 | 1072 / 2653 | no | 0 | 0 | 0 | 0 |
 | desktop | `/report/0xbfFc...FA7F` | 200 / 200 | 2575 / 2439 | no | 0 | 0 | 0 | 0 |
 | desktop | `/report/0xa8dc...Ff7D` | 200 / 200 | 2754 / 1173 | no | 0 | 0 | 0 | 0 |
-| desktop | `/report/notanaddress` | 200 / 200 | 977 / 1079 | no | 0 | 0 | 0 | 0 |
+| desktop | `/report/notanaddress` | 200 / 404 (PR #11) | 977 / 1079 | no | 0 | 0 | 0 | 0 |
 | desktop | `/report/0x0000...0000` | 200 / 200 | 981 / 1061 | no | 0 | 0 | 0 | 0 |
 | desktop | `/report/0x8004...a432` | 200 / 200 | 989 / 5717 | no | 0 | 0 | 0 | 0 |
 | desktop | `/report/0x1111...1111` | 200 / 200 | 961 / 2492 | no | 0 | 0 | 0 | 0 |
@@ -60,7 +60,7 @@ Home "network idle" is long because Next.js prefetches the three example reports
 | sitemap.xml | 404 | Home plus the three example reports |
 | 404 page | Next.js default | `app/not-found.tsx` in site style with a way back |
 | Error state | Next.js default | `app/error.tsx`: says nothing was paid or sent, Try again button |
-| Loading state | none; 7 to 11 s blank wait on a cold report | `app/report/[address]/loading.tsx` |
+| Loading state | none; 7 to 11 s blank wait on a cold report | Checking card in a Suspense boundary (`components/Checking.tsx`), first byte about 0.04 s on a local build |
 
 ## Bugs Found
 
@@ -76,9 +76,9 @@ Home "network idle" is long because Next.js prefetches the three example reports
 | 8 | Raw ISO time and 18-decimal CELO amounts on the report | Low | Fixed, PR #8 (JSON unchanged) |
 | 9 | Placeholder "Report" card on the home page | Low | Replaced with a real "For agents" section, PR #8 |
 | 10 | No LICENSE file | Low | MIT added in the docs PR, same as Contri |
-| 11 | `/report/notanaddress` answers 200 with an error message, not 404 | Low | Open. Now `noindex`. Left as is so a mistyped link still shows the form |
-| 12 | A contract address (the registry) reads identity "Unread" after about 6 s, so Don't pay says "could not be read" rather than "this is a contract" | Low | Open |
-| 13 | Blockscout rate limits (HTTP 429) during bursts leave payment history incomplete | Medium | Open, mitigated: the verdict never reaches OK to pay on incomplete history, and the summary says why |
+| 11 | `/report/notanaddress` answers 200 with an error message, not 404 | Low | Fixed, PR #11: `notFound()` before anything streams, so the status is a real 404. The slow read moved from `loading.tsx` into a Suspense boundary in the page, so the Checking card still shows at once |
+| 12 | A contract address (the registry) reads identity "Unread" after about 6 s, so Don't pay says "could not be read" rather than "this is a contract" | Low | Fixed, PR #11: `getCode` runs with the other reads. Contract code (not an EIP-7702 delegation, which Altana wallets carry) gives "This address is a smart contract, not an agent wallet" and that reason on Don't pay. If `getCode` fails, the old path runs |
+| 13 | Blockscout rate limits (HTTP 429) during bursts leave payment history incomplete | Medium | Mitigated, PR #11: at most 4 requests in flight per host, extra requests queue, retries are jittered. A request that waits longer than its timeout fails as a timeout, which the report already treats as unread or incomplete, so the verdict still never reaches OK to pay on missing data |
 
 ## Site Rules
 
