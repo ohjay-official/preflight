@@ -35,7 +35,7 @@ export function AddressForm({ initialValue = "" }: { initialValue?: string }) {
           autoCorrect="off"
           spellCheck={false}
           inputMode="text"
-          maxLength={42}
+          maxLength={64}
         />
         <button type="submit">Run check</button>
       </div>

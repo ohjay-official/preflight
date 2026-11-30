@@ -27,7 +27,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/">Preflight</Link>
           </p>
           {children}
-          <footer>Celo mainnet, chain 42220. Checks are read only. Preflight&apos;s own agent writes receipts from its Altana wallet, under a capped key its owner can revoke.</footer>
+          <footer>
+            Celo mainnet, chain 42220. Checks are read only and send nothing. The state of Preflight&apos;s own Altana agent,
+            its capped key and whether that key is live, is at <a href="/api/agent">/api/agent</a>.
+          </footer>
         </div>
       </body>
     </html>
