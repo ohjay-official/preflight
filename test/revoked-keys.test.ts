@@ -55,10 +55,21 @@ describe("revoked agent keys", () => {
     expect(result.report.checks.find((check) => check.id === "keystore")?.status).toBe("Live");
   });
 
-  it("says so when revoked keys could not be listed", async () => {
+  it("fails safe when revoked keys could not be listed and only a root key is live", async () => {
     const result = await loadReport(agent, deps(async () => ({ keys: [root], truncated: false, revokedRead: false })));
     if (!result.ok) throw new Error(result.error);
-    expect(result.report.checks.find((check) => check.id === "keystore")?.summary).toContain("Revoked keys could not be listed");
+    const keystore = result.report.checks.find((check) => check.id === "keystore");
+    expect(keystore?.status).toBe("Unread");
+    expect(keystore?.summary).toContain("could not be read");
+    expect(result.report.verdict).toBe("Don't pay");
+  });
+
+  it("keeps a live agent key live even if revoked keys could not be listed, with a note", async () => {
+    const result = await loadReport(agent, deps(async () => ({ keys: [root, liveAgentKey], truncated: false, revokedRead: false })));
+    if (!result.ok) throw new Error(result.error);
+    const keystore = result.report.checks.find((check) => check.id === "keystore");
+    expect(keystore?.status).toBe("Live");
+    expect(keystore?.summary).toContain("Revoked keys could not be listed");
   });
 });
 

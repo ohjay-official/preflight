@@ -35,6 +35,20 @@ export function interpretKeystore(input: {
   const agentKeys = keys.filter((key) => key.role === "Agent key");
   const agentStopped = agentKeys.length > 0 && !agentKeys.some((key) => key.status === "Live");
 
+  // Fail safe: without the KeyRevoked history, a wallet with a live root key and no live agent key
+  // could be an agent whose key was just revoked. Don't call that Live.
+  if (input.revokedRead === false && status === "Live" && !agentKeys.some((key) => key.status === "Live")) {
+    return {
+      id: "keystore",
+      title: "Can it be stopped",
+      status: "Unread",
+      summary:
+        "Only a root key is live, and the list of revoked keys could not be read, so this report cannot tell whether the agent's key was revoked. Try again in a minute.",
+      keys,
+      note: NOTE,
+    };
+  }
+
   let summary: string;
   if (status === "Not found") {
     summary =
