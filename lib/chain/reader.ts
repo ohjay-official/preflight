@@ -2,6 +2,7 @@ import { createPublicClient, getAddress, http, isAddress, type Address, type Hex
 import { celo } from "viem/chains";
 import { identityAbi } from "@/lib/abi/identity";
 import { keystoreAbi } from "@/lib/abi/keystore";
+import { fetchRevokedKeyIds } from "@/lib/chain/revoked";
 import {
   CELO_CHAIN_ID,
   IDENTITY_REGISTRY,
@@ -29,8 +30,11 @@ export type KeyOnChain = {
 export interface ChainReader {
   getIdentityBalance(address: Address): Promise<bigint>;
   readIdentities(tokenIds: bigint[]): Promise<{ records: IdentityOnChain[]; truncated: boolean }>;
-  readKeys(address: Address): Promise<{ keys: KeyOnChain[]; truncated: boolean }>;
+  readKeys(address: Address): Promise<KeysRead>;
 }
+
+/** revokedRead is false when the KeyRevoked history could not be read, so revoked keys may be missing. */
+export type KeysRead = { keys: KeyOnChain[]; truncated: boolean; revokedRead?: boolean };
 
 type CeloClient = PublicClient<ReturnType<typeof http>, typeof celo>;
 
@@ -48,7 +52,10 @@ export function createCeloReader(url = rpcUrl()): ChainReader {
 class ViemChainReader implements ChainReader {
   private chainReady: Promise<void> | null = null;
 
-  constructor(private readonly client: CeloClient) {}
+  constructor(
+    private readonly client: CeloClient,
+    private readonly revokedIds: (address: Address) => Promise<Hex[]> = (address) => fetchRevokedKeyIds(address),
+  ) {}
 
   async getIdentityBalance(address: Address): Promise<bigint> {
     await this.assertChain();
@@ -109,17 +116,26 @@ class ViemChainReader implements ChainReader {
     return { records, truncated };
   }
 
-  async readKeys(address: Address): Promise<{ keys: KeyOnChain[]; truncated: boolean }> {
+  async readKeys(address: Address): Promise<KeysRead> {
     await this.assertChain();
-    const listed = await this.client.readContract({
-      address: KEYSTORE,
-      abi: keystoreAbi,
-      functionName: "getKeys",
-      args: [address],
-    });
-    const truncated = listed.length > MAX_KEYS;
-    const keyIds = truncated ? listed.slice(0, MAX_KEYS) : listed;
-    if (keyIds.length === 0) return { keys: [], truncated: false };
+    const [listed, revokedResult] = await Promise.all([
+      this.client.readContract({
+        address: KEYSTORE,
+        abi: keystoreAbi,
+        functionName: "getKeys",
+        args: [address],
+      }),
+      this.revokedIds(address).then(
+        (ids) => ({ ok: true as const, ids }),
+        () => ({ ok: false as const, ids: [] as Hex[] }),
+      ),
+    ]);
+    const listedLower = new Set(listed.map((id) => id.toLowerCase()));
+    const revokedExtra = revokedResult.ids.filter((id) => !listedLower.has(id.toLowerCase()));
+    const all = [...listed, ...revokedExtra];
+    const truncated = all.length > MAX_KEYS;
+    const keyIds = truncated ? all.slice(0, MAX_KEYS) : all;
+    if (keyIds.length === 0) return { keys: [], truncated: false, revokedRead: revokedResult.ok };
 
     const results = await this.client.multicall({
       allowFailure: true,
@@ -156,12 +172,17 @@ class ViemChainReader implements ChainReader {
       const root = boolAt(results[index * 4 + 1]);
       const expiry = bigintAt(results[index * 4 + 2]);
       const metadata = hexAt(results[index * 4 + 3]);
+      const fromRevokedLog = index >= listed.length;
+      if (fromRevokedLog) {
+        // A key named in a KeyRevoked event. It is never treated as live, even if a read fails.
+        return { keyId, valid: false, root: root ?? false, expiry: expiry ?? 0n, metadata: metadata ?? "0x" };
+      }
       if (valid === null || root === null || expiry === null || metadata === null) {
         throw new Error("A keystore read failed for a listed key.");
       }
       return { keyId, valid, root, expiry, metadata };
     });
-    return { keys, truncated };
+    return { keys, truncated, revokedRead: revokedResult.ok };
   }
 
   private assertChain(): Promise<void> {

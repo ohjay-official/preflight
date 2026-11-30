@@ -43,13 +43,13 @@ export function decideVerdict(input: VerdictInput): { verdict: Verdict; reason: 
   if (input.keystoreStatus === "Expired") {
     return {
       verdict: "Don't pay",
-      reason: "Keystore keys are expired, so none are live.",
+      reason: "Its Altana agent keys are expired, so the agent is stopped.",
     };
   }
   if (input.keystoreStatus === "Revoked") {
     return {
       verdict: "Don't pay",
-      reason: "Keystore keys are revoked, so none are live.",
+      reason: "Its Altana agent key is revoked, so the agent is stopped.",
     };
   }
   if (input.keystoreStatus !== "Live") {
