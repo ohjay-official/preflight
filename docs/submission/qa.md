@@ -78,6 +78,7 @@ Home "network idle" is long because Next.js prefetches the three example reports
 | 10 | No LICENSE file | Low | MIT added in the docs PR, same as Contri |
 | 11 | `/report/notanaddress` answers 200 with an error message, not 404 | Low | Fixed, PR #11: `notFound()` before anything streams, so the status is a real 404. The slow read moved from `loading.tsx` into a Suspense boundary in the page, so the Checking card still shows at once |
 | 12 | A contract address (the registry) reads identity "Unread" after about 6 s, so Don't pay says "could not be read" rather than "this is a contract" | Low | Fixed, PR #11: `getCode` runs with the other reads. Contract code (not an EIP-7702 delegation, which Altana wallets carry) gives "This address is a smart contract, not an agent wallet" and that reason on Don't pay. If `getCode` fails, the old path runs |
+| 14 | If the KeyRevoked read failed (Blockscout burst), a wallet whose only agent key was revoked read Live from its root key. Seen once on production on 30 Nov | High | Fixed, PR #12: that case now reads Unread and Don't pay, with "try again". A live agent key still reads Live, with a note |
 | 13 | Blockscout rate limits (HTTP 429) during bursts leave payment history incomplete | Medium | Mitigated, PR #11: at most 4 requests in flight per host, extra requests queue, retries are jittered. A request that waits longer than its timeout fails as a timeout, which the report already treats as unread or incomplete, so the verdict still never reaches OK to pay on missing data |
 
 ## Site Rules
