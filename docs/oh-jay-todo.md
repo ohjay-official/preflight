@@ -2,7 +2,7 @@
 
 Only the steps that need you: a passkey, a signature, money, or a mainnet transaction. Do each one only when Claude or Grok Bot says it's ready. Every step works from your phone.
 
-Last updated: 27 Nov 2026, 20:10 WAT, by Grok Bot.
+Last updated: 30 Nov 2026, 07:20 WAT, by Grok Bot.
 
 **Order:** PR #2 and PR #5 are merged and live. Start at step 1.
 
@@ -10,20 +10,20 @@ Last updated: 27 Nov 2026, 20:10 WAT, by Grok Bot.
 
 Your admin passkey gets tied to the website address it's created on. If the address changes later, the passkey won't open the wallet there, and revoking on camera would fail.
 
-The address is now final: **`getpreflight.vercel.app`**. The old `preflight-mu-six.vercel.app` still shows the same site, but create and use the passkey only on `getpreflight.vercel.app`.
+The address is now final: **`preflights.vercel.app`**. The old `getpreflight.vercel.app` and `preflight-mu-six.vercel.app` still show the same site, but create and use the passkey only on `preflights.vercel.app`.
 
-- [x] **Grok Bot, in Vercel, 27 Nov** (Production):
-  - `NEXT_PUBLIC_PASSKEY_RP_ID` = `getpreflight.vercel.app`
-  - `NEXT_PUBLIC_SITE_URL` = `https://getpreflight.vercel.app`
+- [x] **Grok Bot, in Vercel, 30 Nov** (Production):
+  - `NEXT_PUBLIC_PASSKEY_RP_ID` = `preflights.vercel.app`
+  - `NEXT_PUBLIC_SITE_URL` = `https://preflights.vercel.app`
   - `ATTRIBUTION_CODE` was already set.
   - Redeployed.
-- [ ] **You:** create the passkey only on `getpreflight.vercel.app`. Never on `preflight-mu-six.vercel.app` or a preview link (the long ones with random letters). The setup page refuses to run anywhere else.
+- [ ] **You:** create the passkey only on `preflights.vercel.app`. Never on `getpreflight.vercel.app`, `preflight-mu-six.vercel.app` or a preview link (the long ones with random letters). The setup page refuses to run anywhere else.
 
 ## 1. Create the Wallet with Your Phone's Passkey
 
 **Status:** ready. The setup page is live.
 
-1. Open `https://getpreflight.vercel.app/setup` in Safari or Chrome on your phone.
+1. Open `https://preflights.vercel.app/setup` in Safari or Chrome on your phone.
 2. Tap **Create wallet with a passkey**, then approve with Face ID or your fingerprint. Your phone saves a passkey named "Preflight".
 3. Tap **Download backup file** and keep it in your Files app. It holds public details only and can't move money. It's the only way back to the wallet until its first transaction.
 4. Send Claude the wallet address the page shows. It's public, so chat is fine. That address is the agent wallet for the whole event; enter it on Loops House when asked.
