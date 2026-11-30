@@ -1,13 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
+import { SITE_TAGLINE, SITE_URL } from "@/lib/site";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "") || "https://preflights.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "Preflight",
-  description: "Check any Celo agent before you pay it or plug it in.",
+  description: SITE_TAGLINE,
+  openGraph: {
+    title: "Preflight",
+    description: SITE_TAGLINE,
+    url: SITE_URL,
+    siteName: "Preflight",
+    type: "website",
+  },
+  twitter: { card: "summary_large_image", title: "Preflight", description: SITE_TAGLINE },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

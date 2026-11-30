@@ -37,7 +37,7 @@ a {
 
 .wordmark {
   margin: 0;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 
@@ -48,7 +48,7 @@ a {
 h1 {
   font-size: 1.7rem;
   line-height: 1.25;
-  font-weight: 650;
+  font-weight: 600;
   margin: 0.75rem 0;
 }
 
@@ -82,7 +82,7 @@ form {
 label,
 .label {
   display: block;
-  font-weight: 650;
+  font-weight: 600;
   margin-bottom: 0.35rem;
 }
 
@@ -136,10 +136,9 @@ a:focus-visible {
 
 .kicker {
   margin: 0;
-  font-size: 0.85rem;
-  font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--muted);
 }
 
 .verdict {
@@ -172,7 +171,7 @@ a:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
   font-size: 0.95rem;
 }
@@ -233,7 +232,8 @@ a:focus-visible {
 }
 
 .links a,
-.examples a {
+.examples a,
+.card a {
   text-decoration: underline;
   overflow-wrap: anywhere;
 }

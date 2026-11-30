@@ -24,14 +24,14 @@ export default function HomePage() {
           ))}
         </ul>
       </section>
-      <section className="card" aria-labelledby="report-heading">
-        <h2 id="report-heading">Report</h2>
-        <p>Run a check to fill this card. The filled report opens on its own page.</p>
-        <ul>
-          <li>Who is it</li>
-          <li>Can it be stopped</li>
-          <li>Has anyone real paid it</li>
-        </ul>
+      <section className="card" aria-labelledby="agents-heading">
+        <h2 id="agents-heading">For agents</h2>
+        <p>The same report is JSON at one URL. No key, no signup.</p>
+        <p className="mono">GET /api/check?address=0x...</p>
+        <p className="muted">
+          A paid route at $0.02 per check over x402 is built and opens once Preflight&apos;s own Altana wallet is set up.
+          Its live state is at <a href="/api/agent">/api/agent</a>.
+        </p>
       </section>
       <section className="rules" id="rules">
         <h2>How the verdict is chosen</h2>

@@ -69,6 +69,9 @@ async function loadReportUncached(
     return { ok: false, error: "Enter a Celo address, 0x followed by 40 hex characters." };
   }
   const address = getAddress(trimmed);
+  if (address === zeroAddress) {
+    return { ok: false, error: "The zero address can't be an agent wallet. Enter the agent's own address." };
+  }
   const now = deps.now();
   const nowUnix = Math.floor(now.getTime() / 1000);
   const since = windowStart(nowUnix);
