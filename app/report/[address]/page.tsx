@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { Checking } from "@/components/Checking";
 import { getAddress, isAddress } from "viem";
 import { AddressForm } from "@/components/AddressForm";
 import { ReportCard } from "@/components/ReportCard";
@@ -35,6 +38,7 @@ export async function generateMetadata({ params }: { params: Promise<{ address: 
 
 export default async function ReportPage({ params }: { params: Promise<{ address: string }> }) {
   const { address } = await params;
+  if (!isAddress(address, { strict: false })) notFound();
   const gate = x402Gate();
   if (gate.blocked) {
     return (
@@ -46,15 +50,23 @@ export default async function ReportPage({ params }: { params: Promise<{ address
     );
   }
 
-  const result = await loadCachedReport(address);
-  const jsonUrl = `${await requestOrigin()}/api/check?address=${result.ok ? result.report.address : address}`;
+  // The address is checked above, before anything streams, so a bad one gets a real 404 status.
+  // The slow mainnet read sits inside Suspense, so the page shell and the Checking card show at once.
   return (
     <main>
       <h1>Check any Celo agent before you pay it or plug it in.</h1>
       <AddressForm initialValue={address} />
-      {result.ok ? <ReportCard report={result.report} jsonUrl={jsonUrl} /> : <p className="error">{result.error}</p>}
+      <Suspense key={address.toLowerCase()} fallback={<Checking />}>
+        <ReportBody address={address} />
+      </Suspense>
     </main>
   );
+}
+
+async function ReportBody({ address }: { address: string }) {
+  const result = await loadCachedReport(address);
+  const jsonUrl = `${await requestOrigin()}/api/check?address=${result.ok ? result.report.address : address}`;
+  return result.ok ? <ReportCard report={result.report} jsonUrl={jsonUrl} /> : <p className="error">{result.error}</p>;
 }
 
 async function requestOrigin(): Promise<string> {

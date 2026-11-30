@@ -31,6 +31,8 @@ export interface ChainReader {
   getIdentityBalance(address: Address): Promise<bigint>;
   readIdentities(tokenIds: bigint[]): Promise<{ records: IdentityOnChain[]; truncated: boolean }>;
   readKeys(address: Address): Promise<KeysRead>;
+  /** Bytecode at the address ("0x" for a plain wallet). Optional so test readers can skip it. */
+  getCode?(address: Address): Promise<Hex>;
 }
 
 /** revokedRead is false when the KeyRevoked history could not be read, so revoked keys may be missing. */
@@ -114,6 +116,11 @@ class ViemChainReader implements ChainReader {
       };
     });
     return { records, truncated };
+  }
+
+  async getCode(address: Address): Promise<Hex> {
+    await this.assertChain();
+    return (await this.client.getCode({ address })) ?? "0x";
   }
 
   async readKeys(address: Address): Promise<KeysRead> {

@@ -77,6 +77,7 @@ async function loadReportUncached(
   const since = windowStart(nowUnix);
 
   const findAgentIds = deps.findAgentIds ?? (async () => ({ ids: [], complete: true }));
+  const codePromise = deps.chain.getCode ? deps.chain.getCode(address).catch(() => null) : Promise.resolve(null);
   const [balanceResult, keysResult, activityResult, tokenIdResult, walletResult] = await Promise.allSettled([
     deps.chain.getIdentityBalance(address),
     deps.chain.readKeys(address),
@@ -85,6 +86,7 @@ async function loadReportUncached(
     findAgentIds(address),
   ]);
 
+  const isContract = isContractCode(await codePromise);
   const balance = balanceResult.status === "fulfilled" ? balanceResult.value : null;
   const nftIds = tokenIdResult.status === "fulfilled" ? tokenIdResult.value.tokenIds : [];
   const walletLookup = walletResult.status === "fulfilled" ? walletResult.value : { ids: [], complete: false };
@@ -128,6 +130,7 @@ async function loadReportUncached(
     readFailed:
       identityRecordReadFailed || (balanceResult.status === "rejected" && walletResult.status === "rejected"),
     walletIndexIncomplete: !walletLookup.complete,
+    isContract,
   });
 
   const keystore = interpretKeystore({
@@ -189,6 +192,7 @@ async function loadReportUncached(
     distinctPayers: payments.distinctPayers,
     fundingLinkFound: payments.fundingLinks.length > 0,
     historyComplete: payments.historyComplete,
+    addressIsContract: isContract,
   });
 
   return {
@@ -210,6 +214,16 @@ async function loadReportUncached(
       generatedAt: now.toISOString(),
     },
   };
+}
+
+/**
+ * True for deployed contract code. Plain wallets have no code, and EIP-7702 wallets (Altana's
+ * accounts) carry a 23-byte delegation marker 0xef0100 + address, which is still a wallet.
+ */
+export function isContractCode(code: string | null | undefined): boolean {
+  if (!code || code === "0x") return false;
+  if (code.toLowerCase().startsWith("0xef0100") && code.length === 2 + 23 * 2) return false;
+  return true;
 }
 
 function ownerAddresses(agent: Address, records: IdentityOnChain[]): Address[] {

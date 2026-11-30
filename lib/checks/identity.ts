@@ -13,6 +13,7 @@ export function interpretIdentity(input: {
   historyTruncated: boolean;
   readFailed: boolean;
   walletIndexIncomplete?: boolean;
+  isContract?: boolean;
 }): IdentityCheck {
   const matched: IdentityRecord[] = [];
   for (const record of input.records) {
@@ -34,6 +35,20 @@ export function interpretIdentity(input: {
   const ownsNft = balance !== null && balance > 0n;
 
   const indexIncomplete = input.walletIndexIncomplete === true;
+  if (input.isContract && !ownsNft && matched.length === 0) {
+    const sure = !input.readFailed && !indexIncomplete && balance !== null;
+    return {
+      id: "identity",
+      title: "Who is it",
+      status: sure ? "Not found" : "Unread",
+      summary: sure
+        ? "This address is a smart contract, not an agent wallet. It owns no ERC-8004 identity and no identity names it as an agent wallet."
+        : "This address is a smart contract, not an agent wallet. It owns no ERC-8004 identity NFT. The agent wallet index did not finish, so a match naming it could be missing.",
+      balance: balance === null ? null : balance.toString(),
+      records: [],
+      addressKind: "Contract",
+    };
+  }
   if (!ownsNft && matched.length === 0 && (input.readFailed || indexIncomplete || (input.historyTruncated && balance === null))) {
     return {
       id: "identity",
